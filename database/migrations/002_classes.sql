@@ -21,7 +21,7 @@ VALUES ('CHN101', 1),
        ('ENG495', 1);
 
 -- 0 is 00:00 TUESDAY
-INSERT INTO class
+INSERT INTO class_schedule
        (time_begin, time_end, course, section, location, url)
 VALUES (376200, 387000, 'ENG495', 1, 'D601', 'https://classroom.google.com/c/ODkwOTYzODIyMDIz'),
        (392400, 403200, 'CPE302', 1, 'C501', 'https://classroom.google.com/c/ODkxNTM4MTk3MDI0'),

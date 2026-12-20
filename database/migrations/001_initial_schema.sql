@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS section (
 	PRIMARY KEY (course, id)
 );
 
-CREATE TABLE IF NOT EXISTS class (
+CREATE TABLE IF NOT EXISTS class_schedule (
 	course     TEXT    NOT NULL,
 	section    INTEGER NOT NULL,
 	time_begin INTEGER NOT NULL,
