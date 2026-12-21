@@ -1,0 +1,90 @@
+menu "Main configuration"
+
+    menu "WiFi STA Configuration"
+        config WIFI_STA_SSID
+            string "WiFi SSID"
+            default ""
+            help
+                SSID (network name) to connect to.
+
+        config WIFI_STA_PASS
+            string "WiFi Password"
+            default ""
+            help
+                WiFi password to use.
+
+        choice WIFI_STA_SAE_MODE
+            prompt "WPA3 SAE mode selection"
+            default WIFI_STA_WPA3_SAE_PWE_BOTH
+            help
+                Select mode for SAE as Hunt and Peck, H2E or both.
+            config WIFI_STA_WPA3_SAE_PWE_HUNT_AND_PECK
+                bool "HUNT AND PECK"
+            config WIFI_STA_WPA3_SAE_PWE_HASH_TO_ELEMENT
+                bool "H2E"
+                depends on WIFI_STA_ENABLE_SAE_H2E
+            config WIFI_STA_WPA3_SAE_PWE_BOTH
+                bool "BOTH"
+                depends on WIFI_STA_ENABLE_SAE_H2E
+        endchoice
+
+        config WIFI_STA_PW_ID
+            string "PASSWORD IDENTIFIER"
+            depends on  WIFI_STA_WPA3_SAE_PWE_HASH_TO_ELEMENT|| WIFI_STA_WPA3_SAE_PWE_BOTH
+            default ""
+            help
+                password identifier for SAE H2E
+
+        config WIFI_STA_MAXIMUM_RETRY
+            int "Maximum retry"
+            default 5
+            help
+                Set the Maximum retry to avoid station reconnecting to the AP unlimited when the AP is really inexistent.
+
+        choice WIFI_STA_SCAN_AUTH_MODE_THRESHOLD
+            prompt "WiFi Scan auth mode threshold"
+            default WIFI_STA_AUTH_WPA2_PSK
+            help
+                The weakest authmode to accept in the scan mode.
+                This value defaults to WIFI_AUTH_WPA2_PSK in case password is present and WIFI_AUTH_OPEN is used.
+                Please select WIFI_AUTH_WEP/WIFI_AUTH_WPA_PSK in case AP is operating in WEP/WPA mode.
+
+            config WIFI_STA_AUTH_OPEN
+                bool "OPEN"
+            config WIFI_STA_AUTH_WEP
+                bool "WEP"
+            config WIFI_STA_AUTH_WPA_PSK
+                bool "WPA PSK"
+            config WIFI_STA_AUTH_WPA2_PSK
+                bool "WPA2 PSK"
+            config WIFI_STA_AUTH_WPA_WPA2_PSK
+                bool "WPA/WPA2 PSK"
+            config WIFI_STA_AUTH_WPA3_PSK
+                bool "WPA3 PSK"
+            config WIFI_STA_AUTH_WPA2_WPA3_PSK
+                bool "WPA2/WPA3 PSK"
+            config WIFI_STA_AUTH_WAPI_PSK
+                bool "WAPI PSK"
+        endchoice
+    endmenu
+
+    menu "HTTP Client Configuration"
+
+        config HTTP_CLIENT_MAX_OUTPUT_BUFFER_SIZE
+            int "Max HTTP client output buffer size"
+            default 4096
+            help
+                Used to cache HTTP response
+
+    endmenu
+
+    menu "DB Endpoint Configuration"
+
+        config DB_HTTP_ENDPOINT
+            string "Database HTTP Endpoint"
+            help
+                HTTP endpoint for database, it should include protocol scheme, hostname, and path of root of query
+
+    endmenu
+
+endmenu
