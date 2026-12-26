@@ -28,6 +28,7 @@ static size_t class_schedules_parse(struct class_schedule **css, char *str)
 	for (size_t i = 0; i < css_cnt; ++i)
 	{
 		str = strtok_r(NULL, "\r\n", &saveptr);
+		ESP_LOGV(TAG, "Parsing %s", str);
 		if (!str)
 			break;
 		(*css)[i] = (struct class_schedule){
@@ -43,65 +44,84 @@ static size_t class_schedules_parse(struct class_schedule **css, char *str)
 	return (css_cnt);
 }
 
-esp_err_t
-class_schedules_get_by_student_id(struct class_schedule **css,
-                                  size_t *css_cnt,
-                                  esp_http_client_handle_t http_client_handle,
-                                  uint64_t student_id)
+esp_err_t class_schedules_get_by_student_id(
+    struct class_schedule **class_schedules, size_t *class_schedules_cnt,
+    esp_http_client_handle_t http_client_handle, uint64_t student_id)
 {
-	*css_cnt = 0;
+	*class_schedules_cnt = 0;
 	char *uri;
+	ESP_LOGD(
+	    TAG,
+	    "Crafting query for get class schedules from student id: %" PRIu64,
+	    student_id);
 	// clang-format off
 	asprintf(&uri,
-	         CONFIG_DB_HTTP_ENDPOINT ".csv?sql=%s%" PRIu64 "%s",
-	         "SELECT%20code%2Cname%2Csection%2Ctime_begin%2Ctime_end%2Clocation%2Curl%0A"
-	         "FROM%20enrollment%0A"
-	         "JOIN%20class_schedule%20USING%20(course%2Csection)%0A"
-	         "JOIN%20course%20ON%20enrollment.course%20%3D%20course.code%0A"
-	         "WHERE%20student%20%3D%20%27", student_id, "%27%3B%0A");
+	         CONFIG_DB_HTTP_ENDPOINT "/class_schedule_by_student_id.csv?id=%" PRIu64,
+	         student_id);
 	// clang-format on
+	ESP_LOGD(TAG, "Crafted query: %s", uri);
+	ESP_LOGD(TAG, "Setting URI: %s", uri);
 	esp_http_client_set_url(http_client_handle, uri);
+	ESP_LOGD(TAG, "Setting method: GET");
 	esp_http_client_set_method(http_client_handle, HTTP_METHOD_GET);
 
 	char *response_buf = malloc(CONFIG_HTTP_CLIENT_MAX_OUTPUT_BUFFER_SIZE);
+	ESP_LOGD(TAG, "Setting user data: %p", response_buf);
 	esp_http_client_set_user_data(http_client_handle, response_buf);
 
+	ESP_LOGI(TAG, "Performing http request");
 	esp_err_t rc = esp_http_client_perform(http_client_handle);
 	if (rc == ESP_ERR_HTTP_FETCH_HEADER ||
 	    rc == ESP_ERR_HTTP_CONNECTION_CLOSED || rc == ESP_ERR_HTTP_EAGAIN)
 	{
+		ESP_LOGW(TAG,
+		         "Reperforming http connection due to fetch error");
+		ESP_LOGV(TAG, "Closing connection");
 		esp_http_client_close(http_client_handle);
+		ESP_LOGV(TAG, "Reperforming");
 		rc = esp_http_client_perform(http_client_handle);
 	}
+	ESP_LOGV(TAG, "Freeing URI");
 	free(uri);
 
 	if (rc == ESP_OK)
 	{
-		ESP_LOGI(TAG,
-		         "HTTP Status = %d",
+		ESP_LOGI(TAG, "HTTP Status = %d",
 		         esp_http_client_get_status_code(http_client_handle));
 		ESP_LOGV(TAG, "%s", response_buf);
-		*css_cnt = class_schedules_parse(css, response_buf);
+		*class_schedules_cnt =
+		    class_schedules_parse(class_schedules, response_buf);
 	}
 	else
 	{
-		ESP_LOGE(
-		    TAG, "HTTP GET request failed: %s", esp_err_to_name(rc));
-		*css = NULL;
+		ESP_LOGE(TAG, "HTTP GET request failed: %s",
+		         esp_err_to_name(rc));
+		*class_schedules = NULL;
 	}
 
+	ESP_LOGV(TAG, "Freeing response");
 	free(response_buf);
 	return (rc);
 }
 
-void class_schedules_destroy(struct class_schedule *css, size_t css_cnt)
+void class_schedule_destroy(struct class_schedule *class_schedule)
 {
-	for (size_t i = 0; i < css_cnt; ++i)
+	ESP_LOGV(TAG, "Freeing class schedule %s %s %s %s",
+	         class_schedule->code, class_schedule->name,
+	         class_schedule->location, class_schedule->url);
+	free(class_schedule->code);
+	free(class_schedule->name);
+	free(class_schedule->location);
+	free(class_schedule->url);
+}
+
+void class_schedules_destroy(struct class_schedule *class_schedules,
+                             size_t class_schedules_cnt)
+{
+	for (size_t i = 0; i < class_schedules_cnt; ++i)
 	{
-		free(css[i].code);
-		free(css[i].name);
-		free(css[i].location);
-		free(css[i].url);
+		class_schedule_destroy(&class_schedules[i]);
 	}
-	free(css);
+	ESP_LOGV(TAG, "Freeing class schedules container");
+	free(class_schedules);
 }

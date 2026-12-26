@@ -1,0 +1,19 @@
+databases:
+  academy:
+    queries:
+      card_bind:
+        sql: INSERT OR REPLACE INTO card (uid, student) VALUES (:uid, :student)
+        write: true
+      student_by_card_uid:
+        sql: |-
+          SELECT student.id, student.name
+          FROM card
+          JOIN student ON card.student = student.id
+          WHERE uid = :uid
+      class_schedule_by_student_id:
+        sql: |-
+          SELECT code,name,section,time_begin,time_end,location,url
+          FROM enrollment
+          JOIN class_schedule USING (course,section)
+          JOIN course ON enrollment.course = course.code
+          WHERE student = :id
